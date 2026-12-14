@@ -22,11 +22,15 @@ configuration:
     key:
       type: string
       minLength: 1
-      description: Cache key to restore and save within this pipeline and set of paths
+      description: >-
+        Cache key to restore and save within this pipeline and set of paths.
+        Supports ${BUILDKITE_AGENT_META_DATA_HOSTNAME} from the job environment.
     restore-key:
       type: string
       minLength: 1
-      description: Optional fallback key to try when restoring
+      description: >-
+        Optional fallback key to try when restoring.
+        Supports ${BUILDKITE_AGENT_META_DATA_HOSTNAME} from the job environment.
     restore:
       type: boolean
       default: true

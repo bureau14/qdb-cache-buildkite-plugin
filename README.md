@@ -70,6 +70,21 @@ The manifest lists the files in the cache. For pipeline `example` on branch `fea
 s3://ci-cache/buildkite/example/cache/v1/paths-<path-hash>/key=m2-jdk17-feature/manifest.json
 ```
 
+To keep a cache per agent hostname, use `$${BUILDKITE_AGENT_META_DATA_HOSTNAME}`
+in `key` or `restore-key`:
+
+```yaml
+plugins:
+  - bureau14/qdb-cache#master:
+      path: .cache
+      key: "build-$${BUILDKITE_AGENT_META_DATA_HOSTNAME}"
+```
+
+The doubled dollar sign preserves the placeholder during pipeline upload.
+The plugin replaces the hostname placeholder from the job environment and
+fails configuration if the variable is missing or empty. The plugin also
+rejects any other `${...}` placeholder that reaches it after pipeline upload.
+
 ## How restore and save work
 
 **Restore.** The plugin reuses local files whose contents match the cache. For each download, it checks the size and SHA-256 checksum before installing the file. If the manifest or a download fails verification, it tries the fallback key if configured, unless `strict: true`.

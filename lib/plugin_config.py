@@ -8,9 +8,9 @@ import math
 import os
 import re
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path, PureWindowsPath
-from typing import Mapping
 from urllib.parse import quote
 
 CACHE_FORMAT_VERSION = "v1"
@@ -193,7 +193,7 @@ def load_config(
     checkout = _checkout(env, cwd)
     options = json.loads(env["BUILDKITE_PLUGIN_CONFIGURATION"])
     if not isinstance(options, dict):
-        raise ValueError("plugin configuration must be a JSON object")
+        raise TypeError("plugin configuration must be a JSON object")
     state_dir = plugin_dir / ".state" / env["BUILDKITE_JOB_ID"]
     validate_state_dir(checkout, state_dir)
     pipeline = env["BUILDKITE_PIPELINE_SLUG"]

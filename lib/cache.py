@@ -19,8 +19,8 @@ import object_store
 from plugin_config import (
     CacheConfig,
     CacheRootError,
-    load_config,
     bind_local_roots,
+    load_config,
 )
 
 
@@ -130,7 +130,7 @@ def restore(config: CacheConfig, tmp_dir: Path) -> dict:
                         config.parallelism,
                         downloaded,
                     )
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - a failed candidate can use the fallback.
                     result["errors"].append(f"key={key!r}: {exc}")
                     result["outcome"] = "error"
                     if config.strict:
@@ -141,7 +141,7 @@ def restore(config: CacheConfig, tmp_dir: Path) -> dict:
                     result["bytes"] += sum(downloaded)
                 try:
                     files.install(config, destinations, replacements)
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - report failure after touching live files.
                     # Fallback is safe only before installation starts changing live files.
                     result["errors"].append(f"install key={key!r}: {exc}")
                     result["outcome"] = "error"
@@ -155,7 +155,7 @@ def restore(config: CacheConfig, tmp_dir: Path) -> dict:
         if config.clear and not result["errors"]:
             try:
                 files.install(config, {}, {})
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - report cleanup failure through the hook.
                 result["errors"].append(f"clear after miss: {exc}")
                 result["outcome"] = "error"
         return result
@@ -243,7 +243,7 @@ def run(operation: str) -> int:
             result = save(config)
     except CacheRootError as exc:
         result = {"outcome": "configuration error", "fatal": True, "errors": [str(exc)]}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - apply the hook error policy to operation failures.
         result = {"outcome": "error", "errors": [str(exc)]}
     errors = result.get("errors", [])
     fatal = bool(result.get("fatal") or (errors and config.strict))

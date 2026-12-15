@@ -279,11 +279,17 @@ def _stale_entries(config: CacheConfig, entries: dict[str, dict]) -> list[tuple[
 
 def _install_link(path: Path, entry: dict) -> None:
     # Prepare beside the destination so a failed link creation preserves the old entry.
-    if entry["type"] == "symlink" and path.is_symlink() and os.readlink(path) == entry["target"]:
-        if os.name != "nt" or bool(
-            path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_DIRECTORY
-        ) == entry.get("directory", False):
-            return
+    if (
+        entry["type"] == "symlink"
+        and path.is_symlink()
+        and os.readlink(path) == entry["target"]
+        and (
+            os.name != "nt"
+            or bool(path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_DIRECTORY)
+            == entry.get("directory", False)
+        )
+    ):
+        return
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".qdb-cache-") as tmp:
         link = Path(tmp) / "link"
         if entry["type"] == "symlink":

@@ -208,7 +208,7 @@ def get_manifest(client, bucket: str, key: str) -> tuple[dict | None, str | None
     with closing(response["Body"]) as body:
         document = json.load(body)
     if not isinstance(document, dict):
-        raise ValueError("cache manifest must be a JSON object")
+        raise TypeError("cache manifest must be a JSON object")
     etag = response.get("ETag")
     if not isinstance(etag, str) or not etag or etag == "*":
         raise ValueError("object store returned no usable ETag for cache manifest")

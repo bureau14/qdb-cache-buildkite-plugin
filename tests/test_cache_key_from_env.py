@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from plugin_config import load_config
 
 HOSTNAME_VAR = "BUILDKITE_AGENT_META_DATA_HOSTNAME"

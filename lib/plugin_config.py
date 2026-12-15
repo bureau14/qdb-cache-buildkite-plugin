@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from dataclasses import dataclass, replace
 from pathlib import Path, PureWindowsPath
@@ -14,6 +15,7 @@ from urllib.parse import quote
 
 CACHE_FORMAT_VERSION = "v1"
 PLUGIN_DIR = Path(__file__).resolve().parent.parent
+AGENT_HOSTNAME_ENV = "BUILDKITE_AGENT_META_DATA_HOSTNAME"
 
 
 @dataclass(frozen=True)
@@ -65,13 +67,26 @@ def _strings(value) -> tuple[str, ...]:
     return tuple(values)
 
 
-def _optional_key(options, name: str) -> str | None:
+def _optional_key(options, name: str, env: Mapping[str, str]) -> str | None:
     if name not in options:
         return None
     value = options[name]
     if not isinstance(value, str) or not value:
         raise ValueError(f"{name} must be a nonempty string")
-    return value
+
+    return resolve_env_placeholder(value, name, env)
+
+
+def resolve_env_placeholder(value: str, name: str, env: Mapping[str, str]) -> str:
+    placeholders = re.findall(r"\$\{([^}]*)\}", value)
+    if not placeholders:
+        return value
+    if any(placeholder != AGENT_HOSTNAME_ENV for placeholder in placeholders):
+        raise ValueError(f"{name} only supports the ${{{AGENT_HOSTNAME_ENV}}} placeholder")
+    hostname = env.get(AGENT_HOSTNAME_ENV)
+    if not hostname:
+        raise ValueError(f"{name} requires a nonempty {AGENT_HOSTNAME_ENV}")
+    return value.replace(f"${{{AGENT_HOSTNAME_ENV}}}", hostname)
 
 
 def _positive_integer(value, name: str) -> int:
@@ -188,8 +203,8 @@ def load_config(
     return CacheConfig(
         root_paths=_configured_roots(paths, checkout),
         working_dir=checkout,
-        key=_optional_key(options, "key"),
-        restore_key=_optional_key(options, "restore-key"),
+        key=_optional_key(options, "key", env),
+        restore_key=_optional_key(options, "restore-key", env),
         exclusions=tuple(sorted(set(_strings(options.get("exclude", []))))),
         pipeline=pipeline,
         state_dir=state_dir,

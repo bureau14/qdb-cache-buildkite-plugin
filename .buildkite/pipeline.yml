@@ -13,3 +13,12 @@ steps:
       - docker#v5.13.0:
           image: "python:3.14-slim"
           chown: true
+
+  - label: "Tests (Python 3.13)"
+    command: |
+      pip install -r tests/requirements.txt
+      python -B -m pytest -p no:cacheprovider tests/test_cache_key_from_env.py
+    plugins:
+      - docker#v5.13.0:
+          image: "python:3.13.18-slim"
+          chown: true
